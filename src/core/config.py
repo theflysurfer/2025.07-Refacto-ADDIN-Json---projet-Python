@@ -26,7 +26,6 @@ class ProjectConfig:
 @dataclass
 class MatrixConfig:
     """Configuration spécifique à la matrice de correspondance"""
-    expected_entries: int = 2717
     matrix_id: int = 6
 
 def get_config_from_env() -> tuple[APIConfig, ProjectConfig, MatrixConfig]:
@@ -68,7 +67,6 @@ def get_config_from_env() -> tuple[APIConfig, ProjectConfig, MatrixConfig]:
     
     # Configuration matrice
     matrix_config = MatrixConfig(
-        expected_entries=int(os.getenv('EXPECTED_DICTIONARY_ENTRIES', '2717')),
         matrix_id=int(os.getenv('DICTIONARY_MATRIX_ID', '6'))
     )
     

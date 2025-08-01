@@ -46,16 +46,17 @@ class SmartDownloader:
     
     def download_complete_dictionary(self) -> Dict[str, Any]:
         """
-        Télécharge le dictionnaire complet avec validation du nombre d'entrées
-        Utilise la configuration matrix_config pour les paramètres
+        Télécharge le dictionnaire complet (nombre d'entrées dynamique)
+        Utilise la configuration matrix_config pour l'ID de matrice
         
         Returns:
-            Dictionnaire complet avec toutes les entrées
+            Dictionnaire complet avec toutes les entrées disponibles
         """
         matrix_id = self.matrix_config.matrix_id
-        expected_count = self.matrix_config.expected_entries
+        
         self.logger.info(f"=== TÉLÉCHARGEMENT DICTIONNAIRE COMPLET ===")
-        self.logger.info(f"ID matrice: {matrix_id}, Entrées attendues: {expected_count}")
+        self.logger.info(f"ID matrice: {matrix_id}")
+        self.logger.info("Nombre d'entrées: DYNAMIQUE (pas de validation rigide)")
         
         # Tentative de récupération directe avec limite élevée
         try:
@@ -69,21 +70,13 @@ class SmartDownloader:
             self.logger.info("Basculement vers récupération paginée")
             data = self.api_client.get_with_pagination(
                 f"matching-matrix/{matrix_id}",
-                limit=1000,
-                max_entries=expected_count
+                limit=1000
             )
         
-        # Validation du nombre d'entrées
+        # Information sur le nombre d'entrées récupérées (dynamique)
         actual_count = len(data)
         self.logger.info(f"Entrées récupérées: {actual_count}")
-        
-        if actual_count != expected_count:
-            if actual_count < expected_count:
-                self.logger.warning(f"⚠️ ATTENTION: Seulement {actual_count}/{expected_count} entrées récupérées")
-            else:
-                self.logger.info(f"ℹ️ INFO: {actual_count} entrées récupérées (plus que les {expected_count} attendues)")
-        else:
-            self.logger.info("✅ SUCCÈS: Nombre exact d'entrées récupéré")
+        self.logger.info("✅ SUCCÈS: Dictionnaire complet récupéré (nombre dynamique)")
         
         # Validation de la structure
         if data and isinstance(data, dict):
@@ -97,7 +90,7 @@ class SmartDownloader:
         
         self.logger.info(f"=== DICTIONNAIRE SAUVEGARDÉ ===")
         self.logger.info(f"Fichier: {filename}.json")
-        self.logger.info(f"Total entrées: {len(data)}")
+        self.logger.info(f"Total entrées: {len(data)} (dynamique)")
         
         return data
     

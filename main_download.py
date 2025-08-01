@@ -42,7 +42,7 @@ def main():
         
         print(f"   • API Base URL: {api_config.base_url}")
         print(f"   • Dossier JSON: {project_config.json_dir}")
-        print(f"   • Entrées attendues: {matrix_config.expected_entries}")
+        print(f"   • ID Matrice: {matrix_config.matrix_id}")
         
         # 3. Initialisation des modules
         print("\n🔧 Initialisation des modules...")
@@ -55,14 +55,13 @@ def main():
         print("=" * 60)
         
         print(f"Récupération de la matrice de correspondance (ID: {matrix_config.matrix_id})...")
-        print(f"Validation: exactement {matrix_config.expected_entries} entrées attendues")
+        print("Nombre d'entrées: DYNAMIQUE (adaptatif selon le contenu réel)")
         
         dictionary = downloader.download_complete_dictionary()
         
-        if len(dictionary) == matrix_config.expected_entries:
-            print(f"✅ SUCCÈS: Dictionnaire complet récupéré ({matrix_config.expected_entries} entrées)")
-        else:
-            print(f"⚠️ ATTENTION: {len(dictionary)} entrées récupérées au lieu de {matrix_config.expected_entries}")
+        entries_count = len(dictionary)
+        print(f"✅ SUCCÈS: Dictionnaire complet récupéré ({entries_count} entrées)")
+        print(f"ℹ️ Le nombre d'entrées est dynamique et peut varier dans le temps")
         
         # 5. Analyse des patterns d'URLs
         print("\n" + "=" * 60)

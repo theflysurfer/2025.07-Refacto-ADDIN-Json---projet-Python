@@ -29,7 +29,7 @@ def test_configuration():
         assert api_config.api_key is not None, "API key manquante"
         assert api_config.base_url is not None, "URL de base manquante"
         assert project_config.json_dir is not None, "Répertoire JSON manquant"
-        assert matrix_config.expected_entries == 2717, "Nombre entrées incorrect"
+        assert matrix_config.matrix_id == 6, "ID matrice incorrect"
         
         print("   ✅ Configuration .env OK")
         return True
@@ -130,7 +130,7 @@ def test_smart_downloader_initialization():
         assert downloader.api_client is not None, "Client API manquant"
         assert downloader.filename_gen is not None, "Générateur de noms manquant"
         assert downloader.url_analyzer is not None, "Analyseur URL manquant"
-        assert downloader.matrix_config.expected_entries == 2717, "Configuration matrice incorrecte"
+        assert downloader.matrix_config.matrix_id == 6, "Configuration matrice incorrecte"
         
         print("   ✅ SmartDownloader OK")
         return True
