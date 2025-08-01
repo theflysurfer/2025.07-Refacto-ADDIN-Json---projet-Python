@@ -14,6 +14,14 @@
 - **Imports** : Structure claire, gestion d'erreurs systématique
 - **Logging** : Configuration centralisée, niveaux appropriés
 
+## JSON et Données
+- **Nommage intelligent** : `dictionnaire_YYYY.MM.DD_HH.MM.SS.json` pour matrices
+- **Correspondance ressources** : Inférence nom depuis structure dictionnaire
+- **Timestamp unifié** : Même timestamp pour tous fichiers d'une session
+- **Validation mapping** : Vérifier correspondance URL ↔ SheetName
+- **Structure analysis** : Analyse automatique des JSON téléchargés
+- **CRITIQUE** : Mécanisme de découverte actuel imprécis, nécessite amélioration
+
 ## Commandes et Environnement
 - **Format PowerShell exclusif** pour toutes les commandes
 - **Préfixe Unicode** : "chcp 65001" avant chaque commande
@@ -24,12 +32,13 @@
 ## APIs et Transformation de Données
 - **Gestion d'erreurs** : try/catch systématique pour appels API
 - **Validation données** : vérification structure avant transformation
-- **Format sortie** : pandas DataFrame pour manipulation
+- **Format sortie** : pandas DataFrame pour manipulation OU JSON brut pour analyse
 - **Configuration** : API keys et URLs externalisées
 - **Retry logic** : gestion des timeouts et erreurs réseau
 - **Structure JSON** : Inspecter d'abord les clés ['data', 'items', 'results', 'matrix', 'content', 'rows']
 - **Normalisation colonnes** : .str.strip().str.lower().str.replace(' ', '_')
 - **Logs détaillés** : Tracer chaque étape de transformation pour debug
+- **PROBLÈME IDENTIFIÉ** : Mapping URL-ressource → SheetName approximatif, nécessite analyse fine
 
 ## Tests et Qualité
 - **Tests unitaires** : couverture des cas nominaux et d'erreur

@@ -22,7 +22,7 @@ C:\Users\JulienFernandez\ELYSE ENERGY\EL'IT - Documents\04.VBA addin\2025.07 Ref
 
 ## 📊 ÉTAT ACTUEL DU PROJET
 
-### ✅ TERMINÉ - PROJET FONCTIONNEL 🎉
+### ✅ TERMINÉ - SYSTÈME OPÉRATIONNEL 🎉
 - Structure projet complète créée
 - Script principal `api_data_transformer.py` COMPLET et fonctionnel
 - Classe `APIDataTransformer` avec toutes les méthodes
@@ -35,8 +35,19 @@ C:\Users\JulienFernandez\ELYSE ENERGY\EL'IT - Documents\04.VBA addin\2025.07 Ref
 - **✅ Structure données validée** - Matrice (1000 cols) & Fiches (3 lignes)
 - **✅ Exports validés** - 4 fichiers générés (Excel/CSV) prêts à l'emploi
 
-### 🚀 PRÊT POUR PRODUCTION
-Le script remplace désormais entièrement l'ADDIN VBA Excel !
+### ✅ NOUVEAU - SYSTÈME JSON INTELLIGENT 🆕
+- **✅ Script `smart_json_downloader.py`** - Nommage intelligent des JSON
+- **✅ Dossier `/json`** - Stockage organisé avec timestamps
+- **✅ Dictionnaire téléchargé** - `dictionnaire_YYYY.MM.DD_HH.MM.SS.json`
+- **✅ Fiches avec nom inféré** - `Scénarios_Techniques_YYYY.MM.DD_HH.MM.SS.json`
+- **✅ Analyse structure automatique** - 61 URLs uniques découvertes
+- **✅ Correspondance par mots-clés** - Logique de mapping fonctionnelle
+
+### ⚠️ PROBLÈME IDENTIFIÉ - MÉCANISME DE DÉCOUVERTE
+- **❌ Correspondance imparfaite** : "fiches-techniques/16" → "Scénarios Techniques"
+- **❌ Logique de mapping insuffisante** : Basée sur mots-clés approximatifs
+- **❌ Structure réelle non comprise** : Relation URL API ↔ Sheet Name floue
+- **⚠️ BESOIN CRITIQUE** : Analyser finement la structure du dictionnaire pour comprendre le vrai mapping
 
 ## 🔧 COMMANDES TYPE POUR CONTINUER
 
@@ -55,39 +66,59 @@ chcp 65001; cd "C:\Users\JulienFernandez\ELYSE ENERGY\EL'IT - Documents\04.VBA a
 chcp 65001; cd "C:\Users\JulienFernandez\ELYSE ENERGY\EL'IT - Documents\04.VBA addin\2025.07 Refacto ADDIN Json - projet Python"; python -m pytest test/
 ```
 
-## 🎯 PROCHAINES ÉTAPES OPTIONNELLES
+## 🎯 PROCHAINES ÉTAPES PRIORITAIRES
 
-### PHASE 1 : AMÉLIORATION (OPTIONNEL)
-1. **Analyser finement** la structure des 1000 colonnes de la matrice
-2. **Optimiser transformations** selon besoins métier spécifiques  
-3. **Enrichir tests** avec scénarios edge cases
-4. **Personnaliser filtres** et agrégations
+### PHASE 1 : CORRECTION MÉCANISME DÉCOUVERTE (URGENT)
+1. **🔍 ANALYSER STRUCTURE DICTIONNAIRE** 
+   - Comprendre la vraie relation entre API URLs et Sheet Names
+   - Identifier les patterns de correspondance exacts
+   - Cartographier les types de ressources disponibles
+   
+2. **🛠️ AMÉLIORER LOGIQUE MAPPING**
+   - Développer un algorithme de correspondance plus précis
+   - Créer une table de correspondance type-ressource ↔ sheet-name
+   - Implémenter validation des correspondances trouvées
+   
+3. **✅ VALIDER NOMMAGE**
+   - Tester avec différents IDs de ressources
+   - Vérifier cohérence des noms générés
+   - Assurer l'unicité et la lisibilité des fichiers
 
-### PHASE 2 : DÉPLOIEMENT AVANCÉ (OPTIONNEL)
-1. **Tests multi-IDs** avec différents paramètres d'APIs
-2. **Interface utilisateur** graphique si souhaité
-3. **Automatisation** via tâches programmées
-4. **Documentation utilisateur** complète
+### PHASE 2 : EXTENSION SYSTÈME (MOYEN TERME)
+1. **🚀 AUTOMATISATION MULTI-RESSOURCES**
+   - Support de multiples types d'APIs simultanément
+   - Batch download avec nommage cohérent
+   - Gestion d'erreurs robuste pour ressources manquantes
 
-### PHASE 3 : PRODUCTION ÉTENDUE (OPTIONNEL)
-1. **Formation équipes** sur migration VBA → Python
-2. **Monitoring** et alertes avancées
-3. **Intégration** dans workflow existant
-4. **Évolutions** selon feedbacks utilisateurs
+2. **📊 OUTILS D'ANALYSE JSON**
+   - Scripts d'analyse comparative des structures
+   - Extraction automatique des métadonnées importantes
+   - Rapports de changements entre versions
 
-## 🚨 POINTS D'ATTENTION
+### PHASE 3 : PRODUCTION AVANCÉE (OPTIONNEL)
+1. **🔄 INTÉGRATION WORKFLOW**
+   - Scheduling automatique des téléchargements
+   - Notification des changements de structure
+   - Archive versionnée des JSON historiques
 
-### Problèmes Connus
-- **Permissions venv** : Erreur lors création environnement virtuel
-- **APIs non testées** : Structure réelle JSON inconnue
-- **Chemins longs** : Windows peut avoir des limitations
+## 🚨 POINTS D'ATTENTION CRITIQUES
 
-### Bonnes Pratiques Obligatoires
-- **Un seul fichier par type** : pas de versions/backups
-- **Logs écrasement** : mode 'w' pas 'a'  
-- **Commits réguliers** avec messages explicites
-- **PowerShell uniquement** pour commandes
-- **Python pur** : pas de scripts bat/ps1
+### Problème de Découverte Identifié
+- **MAPPING IMPRÉCIS** : La correspondance "fiches-techniques/16" → "Scénarios Techniques" est probablement incorrecte
+- **LOGIQUE FLOUE** : Les mots-clés ne garantissent pas la bonne correspondance
+- **STRUCTURE INCONNUE** : La vraie relation entre les APIs et les sheet names du dictionnaire n'est pas comprise
+- **VALIDATION MANQUANTE** : Aucune vérification que le nom inféré correspond à la vraie ressource
+
+### Risques Actuels
+- **Nommage incorrect** des fichiers JSON téléchargés
+- **Confusion possible** entre différents types de ressources
+- **Perte de traçabilité** entre fichier et contenu réel
+
+### Solutions Techniques Recommandées
+- **Analyse approfondie** de la structure du dictionnaire (1000 entrées)
+- **Reverse engineering** des correspondances API ↔ Sheet
+- **Table de mapping** manuelle si nécessaire pour les ressources critiques
+- **Tests de validation** avec plusieurs IDs différents
 
 ## 💡 AIDE CONTEXTUELLE POUR LLM
 - **Consulter** `best_practices.md` pour règles spécifiques
