@@ -66,103 +66,265 @@ class SmartJSONDownloader:
         
         return sanitized
     
-    def extract_sheet_names_from_dictionary(self, data: dict) -> dict:
+    def analyze_url_patterns(self, data: dict) -> dict:
         """
-        Extrait les noms de sheets depuis le dictionnaire matrix
+        Analyse intelligente des patterns d'URLs pour comprendre
+        la correspondance ra.elyse.energy ↔ excel-app-prod
         """
-        sheet_urls = {}
+        logger.info("=== ANALYSE PATTERNS D'URLs ===")
+        
+        # Collecte des URLs par domaine
+        ra_urls = []
+        excel_urls = []
+        unknown_urls = []
         
         for key, entry in data.items():
-            if isinstance(entry, dict) and 'URL' in entry and 'SheetName' in entry:
+            if isinstance(entry, dict) and 'URL' in entry:
                 url = entry['URL']
-                sheet_name = entry['SheetName']
+                sheet_name = entry.get('SheetName', 'N/A')
                 
-                if url not in sheet_urls:
-                    sheet_urls[url] = sheet_name
+                if 'ra.elyse.energy' in url:
+                    ra_urls.append({
+                        'id': key,
+                        'url': url,
+                        'sheet_name': sheet_name,
+                        'api_url': entry.get('API URL', ''),
+                        'field_name': entry.get('Field Name', ''),
+                        'field_type': entry.get('Field Type', '')
+                    })
+                elif 'excel-app-prod' in url:
+                    excel_urls.append({
+                        'id': key,
+                        'url': url,
+                        'sheet_name': sheet_name
+                    })
+                else:
+                    unknown_urls.append({
+                        'id': key,
+                        'url': url,
+                        'sheet_name': sheet_name
+                    })
         
-        logger.info(f"Sheets trouvées dans le dictionnaire: {len(sheet_urls)} URLs uniques")
-        for url, name in list(sheet_urls.items())[:5]:  # Affiche les 5 premiers
-            logger.info(f"  {url} -> {name}")
+        logger.info(f"URLs ra.elyse.energy: {len(ra_urls)}")
+        logger.info(f"URLs excel-app-prod: {len(excel_urls)}")
+        logger.info(f"URLs autres domaines: {len(unknown_urls)}")
         
-        return sheet_urls
-    
-    def infer_name_from_url(self, target_url: str, sheet_mapping: dict, resource_type: str = "") -> str:
-        """
-        Infère le nom depuis l'URL en utilisant le mapping des sheets
-        """
-        # Extraction de l'ID de la ressource depuis l'URL
-        url_parts = target_url.rstrip('/').split('/')
-        resource_id = url_parts[-1] if url_parts else "unknown"
-        resource_name = url_parts[-2] if len(url_parts) >= 2 else "unknown"
-        
-        logger.info(f"Analyse URL: {target_url}")
-        logger.info(f"Resource type: {resource_name}, ID: {resource_id}")
-        
-        # Cherche une correspondance directe par ID
-        for sheet_url, sheet_name in sheet_mapping.items():
-            sheet_parts = sheet_url.rstrip('/').split('/')
-            sheet_id = sheet_parts[-1] if sheet_parts else ""
+        # Analyse des patterns ra.elyse.energy
+        if ra_urls:
+            logger.info("\n=== PATTERNS RA.ELYSE.ENERGY ===")
+            ra_patterns = {}
+            for entry in ra_urls[:10]:  # Premiers exemples
+                url_parts = entry['url'].split('/')
+                if len(url_parts) >= 6:  # https://ra.elyse.energy/default/elyse/X
+                    sheet_id = url_parts[-1]
+                    pattern = '/'.join(url_parts[:-1]) + '/{id}'
+                    if pattern not in ra_patterns:
+                        ra_patterns[pattern] = []
+                    ra_patterns[pattern].append({
+                        'sheet_id': sheet_id,
+                        'sheet_name': entry['sheet_name']
+                    })
             
-            if sheet_id == resource_id:
-                logger.info(f"Correspondance par ID trouvée: {target_url} -> {sheet_name}")
-                return self.sanitize_filename(sheet_name)
+            for pattern, examples in ra_patterns.items():
+                logger.info(f"Pattern: {pattern}")
+                for ex in examples[:3]:
+                    logger.info(f"  ID {ex['sheet_id']} → {ex['sheet_name']}")
         
-        # Cherche une correspondance par nom de ressource
-        resource_keywords = {
-            'fiches-techniques': ['fiches', 'technique', 'compressor', 'compression'],
-            'matching-matrix': ['matrix', 'matching', 'dictionnaire'],
-            'utilities': ['utilities', 'water', 'heat', 'cooling', 'chiller']
+        # Analyse des patterns excel-app-prod
+        if excel_urls:
+            logger.info("\n=== PATTERNS EXCEL-APP-PROD ===")
+            for entry in excel_urls[:5]:
+                logger.info(f"URL: {entry['url']} → {entry['sheet_name']}")
+        
+        # Construction de la correspondance intelligente
+        url_mapping = {
+            'ra_count': len(ra_urls),
+            'excel_count': len(excel_urls),
+            'unknown_count': len(unknown_urls),
+            'ra_patterns': ra_patterns if ra_urls else {},
+            'excel_entries': excel_urls[:10],  # Premiers exemples
+            'sheet_names_unique': list(set([entry.get('sheet_name', '') for entry in ra_urls + excel_urls]))
         }
         
-        if resource_name in resource_keywords:
-            keywords = resource_keywords[resource_name]
-            for sheet_url, sheet_name in sheet_mapping.items():
-                sheet_name_lower = sheet_name.lower()
-                if any(keyword in sheet_name_lower for keyword in keywords):
-                    logger.info(f"Correspondance par mot-clé trouvée: {target_url} -> {sheet_name}")
-                    return self.sanitize_filename(sheet_name)
+        logger.info(f"\nSheet names uniques trouvés: {len(url_mapping['sheet_names_unique'])}")
         
-        # Nommage intelligent basé sur le type de ressource
-        name_mapping = {
-            'fiches-techniques': f"fiches_techniques_{resource_id}",
-            'matching-matrix': f"dictionnaire_{resource_id}",
-            'utilities': f"utilities_{resource_id}",
-        }
-        
-        if resource_name in name_mapping:
-            intelligent_name = name_mapping[resource_name]
-            logger.info(f"Nom intelligent généré: {target_url} -> {intelligent_name}")
-            return intelligent_name
-        
-        # Fallback générique
-        logger.warning(f"Aucune correspondance trouvée pour {target_url}")
-        return f"resource_{resource_id}"
+        return url_mapping
     
-    def download_matching_matrix(self, matrix_id: int) -> dict:
+    def smart_infer_name_from_url(self, target_url: str, url_mapping: dict) -> str:
         """
-        Télécharge la matrice de correspondance (dictionnaire)
+        Inférence intelligente du nom basée sur la compréhension des patterns d'URLs
+        Comprend la similitude entre ra.elyse.energy et excel-app-prod
+        """
+        # Extraction des informations de l'URL cible
+        url_parts = target_url.rstrip('/').split('/')
+        resource_type = url_parts[-2] if len(url_parts) >= 2 else "unknown"
+        resource_id = url_parts[-1] if url_parts else "unknown"
+        
+        logger.info(f"=== INFÉRENCE INTELLIGENTE ===")
+        logger.info(f"URL cible: {target_url}")
+        logger.info(f"Type ressource: {resource_type}, ID: {resource_id}")
+        
+        # Mapping intelligent basé sur la compréhension des patterns
+        intelligent_mappings = {
+            'fiches-techniques': {
+                'keywords': ['compression', 'compressor', 'technique', 'fiche'],
+                'likely_sheets': ['Scénarios Techniques', 'Fiches Techniques', 'Compression', 'Compresseurs'],
+                'fallback_name': 'Fiches_Techniques'
+            },
+            'matching-matrix': {
+                'keywords': ['matrix', 'matching', 'dictionnaire', 'correspondance'],
+                'likely_sheets': ['Dictionary', 'Dictionnaire', 'Matrix', 'Correspondance'],
+                'fallback_name': 'Dictionnaire'
+            },
+            'utilities': {
+                'keywords': ['utility', 'water', 'heat', 'cooling', 'chiller', 'utilities'],
+                'likely_sheets': ['Utilities', 'Services', 'Chiller', 'Water Treatment', 'Heat Exchanger'],
+                'fallback_name': 'Utilities'
+            },
+            'scenarios': {
+                'keywords': ['scenario', 'scénario', 'configuration'],
+                'likely_sheets': ['Scénarios', 'Scenarios', 'Configuration'],
+                'fallback_name': 'Scenarios'
+            },
+            'process-units': {
+                'keywords': ['process', 'unit', 'équipement', 'equipment'],
+                'likely_sheets': ['Process Units', 'Équipements', 'Process', 'Units'],
+                'fallback_name': 'Process_Units'
+            }
+        }
+        
+        # Recherche dans les sheet names connus
+        sheet_names = url_mapping.get('sheet_names_unique', [])
+        
+        if resource_type in intelligent_mappings:
+            mapping = intelligent_mappings[resource_type]
+            
+            # Recherche par mots-clés dans les sheets existants
+            for sheet_name in sheet_names:
+                sheet_lower = sheet_name.lower()
+                for keyword in mapping['keywords']:
+                    if keyword in sheet_lower:
+                        logger.info(f"Correspondance trouvée par mot-clé '{keyword}': {sheet_name}")
+                        return self.sanitize_filename(f"{sheet_name}_{resource_id}")
+            
+            # Recherche dans les sheets probables
+            for likely_sheet in mapping['likely_sheets']:
+                for sheet_name in sheet_names:
+                    if likely_sheet.lower() in sheet_name.lower() or sheet_name.lower() in likely_sheet.lower():
+                        logger.info(f"Correspondance probable trouvée: {sheet_name}")
+                        return self.sanitize_filename(f"{sheet_name}_{resource_id}")
+            
+            # Fallback avec nom intelligent
+            fallback = f"{mapping['fallback_name']}_{resource_id}"
+            logger.info(f"Utilisation du fallback intelligent: {fallback}")
+            return self.sanitize_filename(fallback)
+        
+        # Cas génériques avec pattern recognition
+        generic_patterns = {
+            'technical': ['tech', 'technique', 'engineering'],
+            'data': ['data', 'information', 'info'],
+            'configuration': ['config', 'setup', 'param'],
+            'equipment': ['equipment', 'équipement', 'machine'],
+            'process': ['process', 'processus', 'workflow']
+        }
+        
+        for pattern_type, keywords in generic_patterns.items():
+            for sheet_name in sheet_names:
+                sheet_lower = sheet_name.lower()
+                if any(keyword in sheet_lower for keyword in keywords):
+                    logger.info(f"Pattern générique '{pattern_type}' trouvé: {sheet_name}")
+                    return self.sanitize_filename(f"{sheet_name}_{resource_id}")
+        
+        # Fallback final basé sur l'URL
+        final_fallback = f"{resource_type.replace('-', '_')}_{resource_id}"
+        logger.warning(f"Aucune correspondance trouvée, utilisation fallback: {final_fallback}")
+        return self.sanitize_filename(final_fallback)
+    
+    def download_complete_matching_matrix(self, matrix_id: int) -> dict:
+        """
+        Télécharge la matrice de correspondance COMPLÈTE avec pagination (API Ragic)
+        Utilise les paramètres limit + start pour récupérer toutes les données
         """
         url = f"{self.base_url}/matching-matrix/{matrix_id}"
-        params = {'APIKey': self.api_key}
+        
+        all_data = {}
+        page_size = 1000  # Taille optimale par page
+        start = 0
+        total_entries = 0
+        page_count = 0
         
         try:
-            logger.info(f"Téléchargement dictionnaire ID: {matrix_id}")
-            response = self.session.get(url, params=params, timeout=30)
-            response.raise_for_status()
+            logger.info(f"=== TÉLÉCHARGEMENT DICTIONNAIRE COMPLET ID: {matrix_id} ===")
+            logger.info(f"URL: {url}")
+            logger.info(f"Pagination: {page_size} entrées par page")
             
-            data = response.json()
+            while True:
+                page_count += 1
+                params = {
+                    'APIKey': self.api_key,
+                    'limit': page_size,
+                    'start': start
+                }
+                
+                logger.info(f"Page {page_count}: récupération entries {start} à {start + page_size - 1}")
+                
+                response = self.session.get(url, params=params, timeout=60)
+                response.raise_for_status()
+                
+                page_data = response.json()
+                
+                if not page_data or len(page_data) == 0:
+                    logger.info(f"Page {page_count}: aucune donnée, arrêt de la pagination")
+                    break
+                
+                # Fusion des données (vérification clés uniques pour éviter écrasement)
+                entries_before = len(all_data)
+                
+                # Vérification des clés dupliquées
+                duplicate_keys = set(all_data.keys()) & set(page_data.keys())
+                if duplicate_keys:
+                    logger.warning(f"Page {page_count}: {len(duplicate_keys)} clés dupliquées détectées (écrasement)")
+                    logger.warning(f"Exemples clés dupliquées: {list(duplicate_keys)[:5]}")
+                
+                all_data.update(page_data)
+                entries_in_page = len(page_data)
+                entries_after = len(all_data)
+                total_entries = entries_after
+                
+                logger.info(f"Page {page_count}: {entries_in_page} entrées récupérées")
+                logger.info(f"Total unique après fusion: {total_entries} (+ {entries_after - entries_before} nouvelles)")
+                
+                # Si pas de nouvelles entrées ajoutées, c'est probablement la fin
+                if entries_after == entries_before:
+                    logger.info(f"Page {page_count}: aucune nouvelle entrée, arrêt pagination")
+                    break
+                
+                # Si la page est plus petite que la limite, c'est la dernière
+                if entries_in_page < page_size:
+                    logger.info(f"Page {page_count}: dernière page (< {page_size} entrées)")
+                    break
+                
+                start += page_size
+                
+                # Sécurité : éviter les boucles infinies
+                if page_count > 100:
+                    logger.warning("Plus de 100 pages détectées, arrêt de sécurité")
+                    break
             
-            # Nom fixe pour le dictionnaire
-            filename = f"dictionnaire_{self.timestamp}.json"
+            # Sauvegarde du dictionnaire complet
+            filename = f"dictionnaire_COMPLET_{self.timestamp}.json"
             filepath = os.path.join(self.json_dir, filename)
             
             with open(filepath, 'w', encoding='utf-8') as f:
-                json.dump(data, f, indent=2, ensure_ascii=False)
+                json.dump(all_data, f, indent=2, ensure_ascii=False)
             
-            logger.info(f"Dictionnaire sauvegardé: {filename}")
-            logger.info(f"Nombre d'entrées: {len(data) if isinstance(data, dict) else 'structure inconnue'}")
+            logger.info(f"=== DICTIONNAIRE COMPLET SAUVEGARDÉ ===")
+            logger.info(f"Fichier: {filename}")
+            logger.info(f"Total entrées: {len(all_data)}")
+            logger.info(f"Pages récupérées: {page_count}")
+            logger.info(f"Taille fichier: {os.path.getsize(filepath) // 1024} KB")
             
-            return data
+            return all_data
             
         except requests.exceptions.RequestException as e:
             logger.error(f"Erreur lors du téléchargement du dictionnaire {matrix_id}: {e}")
@@ -170,31 +332,38 @@ class SmartJSONDownloader:
         except json.JSONDecodeError as e:
             logger.error(f"Erreur de décodage JSON pour le dictionnaire {matrix_id}: {e}")
             raise
+        except Exception as e:
+            logger.error(f"Erreur inattendue lors du téléchargement: {e}")
+            raise
     
-    def download_resource_with_smart_naming(self, resource_type: str, resource_id: int, sheet_mapping: dict) -> dict:
+    def download_resource_with_smart_naming(self, resource_type: str, resource_id: int, url_mapping: dict) -> dict:
         """
-        Télécharge une ressource avec nommage intelligent basé sur le mapping
+        Télécharge une ressource avec nommage intelligent basé sur l'analyse des patterns d'URLs
         """
         url = f"{self.base_url}/{resource_type}/{resource_id}"
         params = {'APIKey': self.api_key}
         
         try:
-            logger.info(f"Téléchargement {resource_type} ID: {resource_id}")
+            logger.info(f"=== TÉLÉCHARGEMENT RESSOURCE {resource_type.upper()} ===")
+            logger.info(f"ID: {resource_id}, URL: {url}")
+            
             response = self.session.get(url, params=params, timeout=30)
             response.raise_for_status()
             
             data = response.json()
             
-            # Génération du nom intelligent
-            inferred_name = self.infer_name_from_url(url, sheet_mapping)
+            # Génération du nom intelligent avec le nouveau système
+            inferred_name = self.smart_infer_name_from_url(url, url_mapping)
             filename = f"{inferred_name}_{self.timestamp}.json"
             filepath = os.path.join(self.json_dir, filename)
             
             with open(filepath, 'w', encoding='utf-8') as f:
                 json.dump(data, f, indent=2, ensure_ascii=False)
             
-            logger.info(f"{resource_type} sauvegardé: {filename}")
-            logger.info(f"Nombre d'éléments: {len(data) if isinstance(data, (list, dict)) else 'structure inconnue'}")
+            logger.info(f"=== RESSOURCE SAUVEGARDÉE ===")
+            logger.info(f"Fichier: {filename}")
+            logger.info(f"Taille: {len(data) if isinstance(data, (list, dict)) else 'structure inconnue'} éléments")
+            logger.info(f"Type détecté: {type(data).__name__}")
             
             return data
             
@@ -228,7 +397,7 @@ class SmartJSONDownloader:
             logger.info(f"Type: {type(data)}")
 
 def main():
-    """Fonction principale pour télécharger les JSON avec nommage intelligent"""
+    """Fonction principale pour télécharger les JSON avec système intelligent complet"""
     
     # Clé API
     API_KEY = "TnJhNXd3b01Rb3IzOTcyaUhzRStrc3ZWcWNiL1RleWhaOHpyRjA1SVNZQjZzR1VFZnAyb3FaeE1EWGVjcHJSYQ=="
@@ -237,24 +406,61 @@ def main():
         # Initialisation du downloader
         downloader = SmartJSONDownloader(API_KEY)
         
-        logger.info("=== DÉBUT TÉLÉCHARGEMENT INTELLIGENT ===")
+        logger.info("=== DÉBUT TÉLÉCHARGEMENT INTELLIGENT V2 ===")
+        logger.info("Nouvelles fonctionnalités:")
+        logger.info("- Pagination complète (API Ragic)")
+        logger.info("- Analyse patterns d'URLs ra.elyse.energy ↔ excel-app-prod")
+        logger.info("- Inférence intelligente des noms de ressources")
         
-        # 1. Téléchargement du dictionnaire (matrice)
-        matrix_data = downloader.download_matching_matrix(6)
-        downloader.analyze_json_structure(matrix_data, 'dictionnaire')
+        # 1. Téléchargement du dictionnaire COMPLET avec pagination
+        logger.info("\n" + "="*60)
+        matrix_data = downloader.download_complete_matching_matrix(6)
+        downloader.analyze_json_structure(matrix_data, 'dictionnaire_complet')
         
-        # 2. Extraction du mapping des sheets
-        sheet_mapping = downloader.extract_sheet_names_from_dictionary(matrix_data)
+        # 2. Analyse des patterns d'URLs pour compréhension intelligente
+        logger.info("\n" + "="*60)
+        url_mapping = downloader.analyze_url_patterns(matrix_data)
         
-        # 3. Téléchargement des fiches techniques avec nom intelligent
+        # 3. Téléchargement des ressources avec nommage intelligent
+        logger.info("\n" + "="*60)
+        
+        # Fiches techniques avec nouveau système
         fiches_data = downloader.download_resource_with_smart_naming(
-            'fiches-techniques', 16, sheet_mapping
+            'fiches-techniques', 16, url_mapping
         )
-        downloader.analyze_json_structure(fiches_data, 'fiches')
+        downloader.analyze_json_structure(fiches_data, 'fiches_techniques')
         
-        logger.info("=== TÉLÉCHARGEMENT INTELLIGENT TERMINÉ ===")
+        # Autres ressources populaires (si disponibles)
+        additional_resources = [
+            ('utilities', 10),
+            ('scenarios', 5),
+            ('process-units', 12)
+        ]
+        
+        for resource_type, resource_id in additional_resources:
+            try:
+                logger.info(f"\n--- Test ressource {resource_type} ---")
+                resource_data = downloader.download_resource_with_smart_naming(
+                    resource_type, resource_id, url_mapping
+                )
+                downloader.analyze_json_structure(resource_data, resource_type)
+            except Exception as e:
+                logger.warning(f"Ressource {resource_type}/{resource_id} non disponible: {e}")
+        
+        # 4. Résumé final
+        logger.info("\n" + "="*60)
+        logger.info("=== TÉLÉCHARGEMENT INTELLIGENT V2 TERMINÉ ===")
+        logger.info(f"Dictionnaire complet: {len(matrix_data)} entrées")
+        logger.info(f"Patterns analysés: {url_mapping['ra_count']} URLs ra.elyse.energy")
+        logger.info(f"Sheet names uniques: {len(url_mapping['sheet_names_unique'])}")
         logger.info(f"Fichiers sauvegardés dans: {downloader.json_dir}")
         logger.info(f"Timestamp de session: {downloader.timestamp}")
+        
+        # Sauvegarde du mapping pour référence
+        mapping_file = os.path.join(downloader.json_dir, f"url_mapping_{downloader.timestamp}.json")
+        with open(mapping_file, 'w', encoding='utf-8') as f:
+            json.dump(url_mapping, f, indent=2, ensure_ascii=False)
+        logger.info(f"Mapping des URLs sauvegardé: url_mapping_{downloader.timestamp}.json")
         
     except Exception as e:
         logger.error(f"Erreur dans main(): {e}")
