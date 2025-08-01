@@ -69,14 +69,19 @@ class SmartJSONDownloader:
     def analyze_url_patterns(self, data: dict) -> dict:
         """
         Analyse intelligente des patterns d'URLs pour comprendre
-        la correspondance ra.elyse.energy ↔ excel-app-prod
+        la correspondance excel-app-prod ↔ ra.elyse.energy
+        Pattern confirmé: excel-app-prod/.../proxy/TYPE/ID → ra.elyse.energy/default/TYPE/ID
         """
-        logger.info("=== ANALYSE PATTERNS D'URLs ===")
+        logger.info("=== ANALYSE PATTERNS D'URLs V2 ===")
+        logger.info(f"Dictionnaire analysé: {len(data)} entrées")
         
         # Collecte des URLs par domaine
         ra_urls = []
         excel_urls = []
         unknown_urls = []
+        
+        # Pattern de construction pour validation
+        url_patterns = {}
         
         for key, entry in data.items():
             if isinstance(entry, dict) and 'URL' in entry:
@@ -84,6 +89,23 @@ class SmartJSONDownloader:
                 sheet_name = entry.get('SheetName', 'N/A')
                 
                 if 'ra.elyse.energy' in url:
+                    # Extraction du pattern: https://ra.elyse.energy/default/TYPE/ID
+                    url_parts = url.split('/')
+                    if len(url_parts) >= 6:  # https, '', ra.elyse.energy, default, TYPE, ID
+                        resource_type = url_parts[4] if len(url_parts) > 4 else 'unknown'
+                        resource_id = url_parts[5] if len(url_parts) > 5 else 'unknown'
+                        
+                        pattern_key = f"https://ra.elyse.energy/default/{resource_type}" + "/{id}"
+                        if pattern_key not in url_patterns:
+                            url_patterns[pattern_key] = []
+                        
+                        url_patterns[pattern_key].append({
+                            'sheet_id': resource_id,
+                            'sheet_name': sheet_name,
+                            'full_url': url,
+                            'resource_type': resource_type
+                        })
+                    
                     ra_urls.append({
                         'id': key,
                         'url': url,
@@ -108,134 +130,114 @@ class SmartJSONDownloader:
         logger.info(f"URLs ra.elyse.energy: {len(ra_urls)}")
         logger.info(f"URLs excel-app-prod: {len(excel_urls)}")
         logger.info(f"URLs autres domaines: {len(unknown_urls)}")
+        logger.info(f"Patterns URL uniques: {len(url_patterns)}")
         
-        # Analyse des patterns ra.elyse.energy
-        if ra_urls:
-            logger.info("\n=== PATTERNS RA.ELYSE.ENERGY ===")
-            ra_patterns = {}
-            for entry in ra_urls[:10]:  # Premiers exemples
-                url_parts = entry['url'].split('/')
-                if len(url_parts) >= 6:  # https://ra.elyse.energy/default/elyse/X
-                    sheet_id = url_parts[-1]
-                    pattern = '/'.join(url_parts[:-1]) + '/{id}'
-                    if pattern not in ra_patterns:
-                        ra_patterns[pattern] = []
-                    ra_patterns[pattern].append({
-                        'sheet_id': sheet_id,
-                        'sheet_name': entry['sheet_name']
-                    })
-            
-            for pattern, examples in ra_patterns.items():
-                logger.info(f"Pattern: {pattern}")
+        # Affichage des patterns découverts
+        if url_patterns:
+            logger.info("\n=== PATTERNS RA.ELYSE.ENERGY DÉCOUVERTS ===")
+            for pattern, examples in url_patterns.items():
+                resource_type = examples[0]['resource_type'] if examples else 'unknown'
+                logger.info(f"Pattern: {pattern} ({len(examples)} entrées)")
+                logger.info(f"  Type ressource: {resource_type}")
+                
+                # Affichage des premiers exemples
                 for ex in examples[:3]:
                     logger.info(f"  ID {ex['sheet_id']} → {ex['sheet_name']}")
-        
-        # Analyse des patterns excel-app-prod
-        if excel_urls:
-            logger.info("\n=== PATTERNS EXCEL-APP-PROD ===")
-            for entry in excel_urls[:5]:
-                logger.info(f"URL: {entry['url']} → {entry['sheet_name']}")
+                
+                if len(examples) > 3:
+                    logger.info(f"  ... et {len(examples) - 3} autres")
         
         # Construction de la correspondance intelligente
         url_mapping = {
+            'total_entries': len(data),
             'ra_count': len(ra_urls),
             'excel_count': len(excel_urls),
             'unknown_count': len(unknown_urls),
-            'ra_patterns': ra_patterns if ra_urls else {},
+            'ra_patterns': url_patterns,
             'excel_entries': excel_urls[:10],  # Premiers exemples
-            'sheet_names_unique': list(set([entry.get('sheet_name', '') for entry in ra_urls + excel_urls]))
+            'sheet_names_unique': list(set([entry.get('sheet_name', '') for entry in ra_urls + excel_urls if entry.get('sheet_name', '') != 'N/A']))
         }
         
         logger.info(f"\nSheet names uniques trouvés: {len(url_mapping['sheet_names_unique'])}")
+        logger.info(f"Total entrées analysées: {url_mapping['total_entries']}")
         
         return url_mapping
     
     def smart_infer_name_from_url(self, target_url: str, url_mapping: dict) -> str:
         """
-        Inférence intelligente du nom basée sur la compréhension des patterns d'URLs
-        Comprend la similitude entre ra.elyse.energy et excel-app-prod
+        Inférence intelligente du nom basée sur la correspondance exacte des URLs
+        Pattern: excel-app-prod/.../proxy/TYPE/ID → ra.elyse.energy/default/TYPE/ID
         """
         # Extraction des informations de l'URL cible
         url_parts = target_url.rstrip('/').split('/')
         resource_type = url_parts[-2] if len(url_parts) >= 2 else "unknown"
         resource_id = url_parts[-1] if url_parts else "unknown"
         
-        logger.info(f"=== INFÉRENCE INTELLIGENTE ===")
+        logger.info(f"=== INFÉRENCE INTELLIGENTE V2 ===")
         logger.info(f"URL cible: {target_url}")
         logger.info(f"Type ressource: {resource_type}, ID: {resource_id}")
         
-        # Mapping intelligent basé sur la compréhension des patterns
-        intelligent_mappings = {
-            'fiches-techniques': {
-                'keywords': ['compression', 'compressor', 'technique', 'fiche'],
-                'likely_sheets': ['Scénarios Techniques', 'Fiches Techniques', 'Compression', 'Compresseurs'],
-                'fallback_name': 'Fiches_Techniques'
-            },
-            'matching-matrix': {
-                'keywords': ['matrix', 'matching', 'dictionnaire', 'correspondance'],
-                'likely_sheets': ['Dictionary', 'Dictionnaire', 'Matrix', 'Correspondance'],
-                'fallback_name': 'Dictionnaire'
-            },
-            'utilities': {
-                'keywords': ['utility', 'water', 'heat', 'cooling', 'chiller', 'utilities'],
-                'likely_sheets': ['Utilities', 'Services', 'Chiller', 'Water Treatment', 'Heat Exchanger'],
-                'fallback_name': 'Utilities'
-            },
-            'scenarios': {
-                'keywords': ['scenario', 'scénario', 'configuration'],
-                'likely_sheets': ['Scénarios', 'Scenarios', 'Configuration'],
-                'fallback_name': 'Scenarios'
-            },
-            'process-units': {
-                'keywords': ['process', 'unit', 'équipement', 'equipment'],
-                'likely_sheets': ['Process Units', 'Équipements', 'Process', 'Units'],
-                'fallback_name': 'Process_Units'
-            }
+        # Construction de l'URL ra.elyse.energy correspondante
+        # excel-app-prod/.../proxy/fiches-techniques/16 → ra.elyse.energy/default/fiches-techniques/16
+        ra_url = f"https://ra.elyse.energy/default/{resource_type}/{resource_id}"
+        logger.info(f"URL ra.elyse.energy correspondante: {ra_url}")
+        
+        # Recherche directe dans le mapping des URLs
+        ra_patterns = url_mapping.get('ra_patterns', {})
+        for pattern, examples in ra_patterns.items():
+            for example in examples:
+                constructed_url = pattern.replace('{id}', example['sheet_id'])
+                if constructed_url == ra_url:
+                    sheet_name = example['sheet_name']
+                    logger.info(f"CORRESPONDANCE EXACTE TROUVÉE: {ra_url} → {sheet_name}")
+                    return self.sanitize_filename(f"{sheet_name}_{resource_id}")
+        
+        # Recherche dans les sheet names par ID
+        sheet_names = url_mapping.get('sheet_names_unique', [])
+        for sheet_name in sheet_names:
+            # Correspondance par mots-clés intelligents selon le type de ressource
+            sheet_lower = sheet_name.lower()
+            
+            if resource_type == 'fiches-techniques':
+                if any(keyword in sheet_lower for keyword in ['technique', 'fiche', 'compression', 'compressor']):
+                    logger.info(f"Correspondance par type 'fiches-techniques': {sheet_name}")
+                    return self.sanitize_filename(f"{sheet_name}_{resource_id}")
+            
+            elif resource_type == 'utilities':
+                if any(keyword in sheet_lower for keyword in ['utility', 'water', 'cooling', 'heat', 'chiller']):
+                    logger.info(f"Correspondance par type 'utilities': {sheet_name}")
+                    return self.sanitize_filename(f"{sheet_name}_{resource_id}")
+            
+            elif resource_type == 'scenarios':
+                if any(keyword in sheet_lower for keyword in ['scenario', 'scénario', 'configuration']):
+                    logger.info(f"Correspondance par type 'scenarios': {sheet_name}")
+                    return self.sanitize_filename(f"{sheet_name}_{resource_id}")
+            
+            elif resource_type == 'process-units':
+                if any(keyword in sheet_lower for keyword in ['process', 'unit', 'équipement', 'equipment']):
+                    logger.info(f"Correspondance par type 'process-units': {sheet_name}")
+                    return self.sanitize_filename(f"{sheet_name}_{resource_id}")
+            
+            elif resource_type == 'matching-matrix':
+                if any(keyword in sheet_lower for keyword in ['matrix', 'dictionnaire', 'matching']):
+                    logger.info(f"Correspondance par type 'matching-matrix': {sheet_name}")
+                    return self.sanitize_filename(f"{sheet_name}_{resource_id}")
+        
+        # Fallback intelligent basé sur le type de ressource
+        fallback_mapping = {
+            'fiches-techniques': f"Fiches_Techniques_{resource_id}",
+            'utilities': f"Utilities_{resource_id}",
+            'scenarios': f"Scenarios_{resource_id}",
+            'process-units': f"Process_Units_{resource_id}",
+            'matching-matrix': f"Dictionnaire_{resource_id}"
         }
         
-        # Recherche dans les sheet names connus
-        sheet_names = url_mapping.get('sheet_names_unique', [])
-        
-        if resource_type in intelligent_mappings:
-            mapping = intelligent_mappings[resource_type]
-            
-            # Recherche par mots-clés dans les sheets existants
-            for sheet_name in sheet_names:
-                sheet_lower = sheet_name.lower()
-                for keyword in mapping['keywords']:
-                    if keyword in sheet_lower:
-                        logger.info(f"Correspondance trouvée par mot-clé '{keyword}': {sheet_name}")
-                        return self.sanitize_filename(f"{sheet_name}_{resource_id}")
-            
-            # Recherche dans les sheets probables
-            for likely_sheet in mapping['likely_sheets']:
-                for sheet_name in sheet_names:
-                    if likely_sheet.lower() in sheet_name.lower() or sheet_name.lower() in likely_sheet.lower():
-                        logger.info(f"Correspondance probable trouvée: {sheet_name}")
-                        return self.sanitize_filename(f"{sheet_name}_{resource_id}")
-            
-            # Fallback avec nom intelligent
-            fallback = f"{mapping['fallback_name']}_{resource_id}"
+        if resource_type in fallback_mapping:
+            fallback = fallback_mapping[resource_type]
             logger.info(f"Utilisation du fallback intelligent: {fallback}")
             return self.sanitize_filename(fallback)
         
-        # Cas génériques avec pattern recognition
-        generic_patterns = {
-            'technical': ['tech', 'technique', 'engineering'],
-            'data': ['data', 'information', 'info'],
-            'configuration': ['config', 'setup', 'param'],
-            'equipment': ['equipment', 'équipement', 'machine'],
-            'process': ['process', 'processus', 'workflow']
-        }
-        
-        for pattern_type, keywords in generic_patterns.items():
-            for sheet_name in sheet_names:
-                sheet_lower = sheet_name.lower()
-                if any(keyword in sheet_lower for keyword in keywords):
-                    logger.info(f"Pattern générique '{pattern_type}' trouvé: {sheet_name}")
-                    return self.sanitize_filename(f"{sheet_name}_{resource_id}")
-        
-        # Fallback final basé sur l'URL
+        # Fallback final
         final_fallback = f"{resource_type.replace('-', '_')}_{resource_id}"
         logger.warning(f"Aucune correspondance trouvée, utilisation fallback: {final_fallback}")
         return self.sanitize_filename(final_fallback)
@@ -306,9 +308,9 @@ class SmartJSONDownloader:
                 
                 start += page_size
                 
-                # Sécurité : éviter les boucles infinies
-                if page_count > 100:
-                    logger.warning("Plus de 100 pages détectées, arrêt de sécurité")
+                # Sécurité : éviter les boucles infinies (ajusté pour 2717 entrées = ~3 pages)
+                if page_count > 10:  # 10 pages max pour 2717 entrées
+                    logger.warning("Plus de 10 pages détectées, arrêt de sécurité")
                     break
             
             # Sauvegarde du dictionnaire complet
