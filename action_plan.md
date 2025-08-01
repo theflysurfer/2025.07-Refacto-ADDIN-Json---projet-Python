@@ -6,8 +6,8 @@ Remplacer un ADDIN VBA Excel existant par une solution Python moderne pour trait
 ## 📍 CONTEXTE TECHNIQUE COMPLET
 
 ### APIs Cibles
-- **URL DICT (Matrice)**: `https://excel-app-prod-86675707137.europe-west9.run.app/api/v1/proxy/matching-matrix/6?APIKey=TnJhNXd3b01Rb3IzOTcyaUhzRStrc3ZWcWNiL1RleWhaOHpyRjA1SVNZQjZzR1VFZnAyb3FaeE1EWGVjcHJSYQ==`
-- **URL DATA (Fiches)**: `https://excel-app-prod-86675707137.europe-west9.run.app/api/v1/proxy/fiches-techniques/16?APIKey=TnJhNXd3b01Rb3IzOTcyaUhzRStrc3ZWcWNiL1RleWhaOHpyRjA1SVNZQjZzR1VFZnAyb3FaeE1EWGVjcHJSYQ==`
+- **URL DICT (Dictionnaire)**: `https://excel-app-prod-86675707137.europe-west9.run.app/api/v1/proxy/matching-matrix/6?APIKey=TnJhNXd3b01Rb3IzOTcyaUhzRStrc3ZWcWNiL1RleWhaOHpyRjA1SVNZQjZzR1VFZnAyb3FaeE1EWGVjcHJSYQ==`
+- **URL DATA (Fiche Compression)**: `https://excel-app-prod-86675707137.europe-west9.run.app/api/v1/proxy/fiches-techniques/16?APIKey=TnJhNXd3b01Rb3IzOTcyaUhzRStrc3ZWcWNiL1RleWhaOHpyRjA1SVNZQjZzR1VFZnAyb3FaeE1EWGVjcHJSYQ==`
 
 ### Chemin Projet
 ```
