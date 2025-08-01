@@ -190,46 +190,53 @@ class SmartJSONDownloader:
                 if constructed_url == ra_url:
                     sheet_name = example['sheet_name']
                     logger.info(f"CORRESPONDANCE EXACTE TROUVÉE: {ra_url} → {sheet_name}")
-                    return self.sanitize_filename(f"{sheet_name}_{resource_id}")
+                    return self.sanitize_filename(sheet_name)
         
-        # Recherche dans les sheet names par ID
+        # Recherche dans les sheet names par type de ressource
         sheet_names = url_mapping.get('sheet_names_unique', [])
-        for sheet_name in sheet_names:
-            # Correspondance par mots-clés intelligents selon le type de ressource
-            sheet_lower = sheet_name.lower()
-            
-            if resource_type == 'fiches-techniques':
+        
+        if resource_type == 'fiches-techniques':
+            for sheet_name in sheet_names:
+                sheet_lower = sheet_name.lower()
                 if any(keyword in sheet_lower for keyword in ['technique', 'fiche', 'compression', 'compressor']):
                     logger.info(f"Correspondance par type 'fiches-techniques': {sheet_name}")
-                    return self.sanitize_filename(f"{sheet_name}_{resource_id}")
-            
-            elif resource_type == 'utilities':
+                    return self.sanitize_filename(sheet_name)
+        
+        elif resource_type == 'utilities':
+            for sheet_name in sheet_names:
+                sheet_lower = sheet_name.lower()
                 if any(keyword in sheet_lower for keyword in ['utility', 'water', 'cooling', 'heat', 'chiller']):
                     logger.info(f"Correspondance par type 'utilities': {sheet_name}")
-                    return self.sanitize_filename(f"{sheet_name}_{resource_id}")
-            
-            elif resource_type == 'scenarios':
+                    return self.sanitize_filename(sheet_name)
+        
+        elif resource_type == 'scenarios':
+            for sheet_name in sheet_names:
+                sheet_lower = sheet_name.lower()
                 if any(keyword in sheet_lower for keyword in ['scenario', 'scénario', 'configuration']):
                     logger.info(f"Correspondance par type 'scenarios': {sheet_name}")
-                    return self.sanitize_filename(f"{sheet_name}_{resource_id}")
-            
-            elif resource_type == 'process-units':
+                    return self.sanitize_filename(sheet_name)
+        
+        elif resource_type == 'process-units':
+            for sheet_name in sheet_names:
+                sheet_lower = sheet_name.lower()
                 if any(keyword in sheet_lower for keyword in ['process', 'unit', 'équipement', 'equipment']):
                     logger.info(f"Correspondance par type 'process-units': {sheet_name}")
-                    return self.sanitize_filename(f"{sheet_name}_{resource_id}")
-            
-            elif resource_type == 'matching-matrix':
+                    return self.sanitize_filename(sheet_name)
+        
+        elif resource_type == 'matching-matrix':
+            for sheet_name in sheet_names:
+                sheet_lower = sheet_name.lower()
                 if any(keyword in sheet_lower for keyword in ['matrix', 'dictionnaire', 'matching']):
                     logger.info(f"Correspondance par type 'matching-matrix': {sheet_name}")
-                    return self.sanitize_filename(f"{sheet_name}_{resource_id}")
+                    return self.sanitize_filename(sheet_name)
         
         # Fallback intelligent basé sur le type de ressource
         fallback_mapping = {
-            'fiches-techniques': f"Fiches_Techniques_{resource_id}",
-            'utilities': f"Utilities_{resource_id}",
-            'scenarios': f"Scenarios_{resource_id}",
-            'process-units': f"Process_Units_{resource_id}",
-            'matching-matrix': f"Dictionnaire_{resource_id}"
+            'fiches-techniques': "Fiches_Techniques",
+            'utilities': "Utilities", 
+            'scenarios': "Scenarios",
+            'process-units': "Process_Units",
+            'matching-matrix': "Dictionnaire"
         }
         
         if resource_type in fallback_mapping:
@@ -238,7 +245,7 @@ class SmartJSONDownloader:
             return self.sanitize_filename(fallback)
         
         # Fallback final
-        final_fallback = f"{resource_type.replace('-', '_')}_{resource_id}"
+        final_fallback = resource_type.replace('-', '_')
         logger.warning(f"Aucune correspondance trouvée, utilisation fallback: {final_fallback}")
         return self.sanitize_filename(final_fallback)
     
@@ -283,7 +290,7 @@ class SmartJSONDownloader:
                 logger.info(f"Range des IDs: {first_key} → {last_key}")
             
             # Sauvegarde du dictionnaire complet
-            filename = f"dictionnaire_COMPLET_{self.timestamp}.json"
+            filename = f"dictionnaire_{self.timestamp}.json"
             filepath = os.path.join(self.json_dir, filename)
             
             with open(filepath, 'w', encoding='utf-8') as f:
