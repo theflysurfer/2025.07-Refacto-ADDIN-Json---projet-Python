@@ -244,74 +244,43 @@ class SmartJSONDownloader:
     
     def download_complete_matching_matrix(self, matrix_id: int) -> dict:
         """
-        Télécharge la matrice de correspondance COMPLÈTE avec pagination (API Ragic)
-        Utilise les paramètres limit + start pour récupérer toutes les données
+        Télécharge la matrice de correspondance COMPLÈTE (2717 entrées exactes)
+        Utilise limit=3000 pour récupérer toutes les données en une fois
         """
         url = f"{self.base_url}/matching-matrix/{matrix_id}"
-        
-        all_data = {}
-        page_size = 1000  # Taille optimale par page
-        start = 0
-        total_entries = 0
-        page_count = 0
         
         try:
             logger.info(f"=== TÉLÉCHARGEMENT DICTIONNAIRE COMPLET ID: {matrix_id} ===")
             logger.info(f"URL: {url}")
-            logger.info(f"Pagination: {page_size} entrées par page")
+            logger.info(f"Récupération directe avec limit=3000 (2717 entrées attendues)")
             
-            while True:
-                page_count += 1
-                params = {
-                    'APIKey': self.api_key,
-                    'limit': page_size,
-                    'start': start
-                }
-                
-                logger.info(f"Page {page_count}: récupération entries {start} à {start + page_size - 1}")
-                
-                response = self.session.get(url, params=params, timeout=60)
-                response.raise_for_status()
-                
-                page_data = response.json()
-                
-                if not page_data or len(page_data) == 0:
-                    logger.info(f"Page {page_count}: aucune donnée, arrêt de la pagination")
-                    break
-                
-                # Fusion des données (vérification clés uniques pour éviter écrasement)
-                entries_before = len(all_data)
-                
-                # Vérification des clés dupliquées
-                duplicate_keys = set(all_data.keys()) & set(page_data.keys())
-                if duplicate_keys:
-                    logger.warning(f"Page {page_count}: {len(duplicate_keys)} clés dupliquées détectées (écrasement)")
-                    logger.warning(f"Exemples clés dupliquées: {list(duplicate_keys)[:5]}")
-                
-                all_data.update(page_data)
-                entries_in_page = len(page_data)
-                entries_after = len(all_data)
-                total_entries = entries_after
-                
-                logger.info(f"Page {page_count}: {entries_in_page} entrées récupérées")
-                logger.info(f"Total unique après fusion: {total_entries} (+ {entries_after - entries_before} nouvelles)")
-                
-                # Si pas de nouvelles entrées ajoutées, c'est probablement la fin
-                if entries_after == entries_before:
-                    logger.info(f"Page {page_count}: aucune nouvelle entrée, arrêt pagination")
-                    break
-                
-                # Si la page est plus petite que la limite, c'est la dernière
-                if entries_in_page < page_size:
-                    logger.info(f"Page {page_count}: dernière page (< {page_size} entrées)")
-                    break
-                
-                start += page_size
-                
-                # Sécurité : éviter les boucles infinies (ajusté pour 2717 entrées = ~3 pages)
-                if page_count > 10:  # 10 pages max pour 2717 entrées
-                    logger.warning("Plus de 10 pages détectées, arrêt de sécurité")
-                    break
+            params = {
+                'APIKey': self.api_key,
+                'limit': 3000,
+                'start': 0
+            }
+            
+            response = self.session.get(url, params=params, timeout=90)
+            response.raise_for_status()
+            
+            all_data = response.json()
+            total_entries = len(all_data)
+            
+            logger.info(f"=== VALIDATION RÉCUPÉRATION ===")
+            logger.info(f"Entrées récupérées: {total_entries}")
+            
+            if total_entries == 2717:
+                logger.info("✅ SUCCÈS: Exactement 2717 entrées récupérées comme attendu")
+            elif total_entries < 2717:
+                logger.warning(f"⚠️ ATTENTION: Seulement {total_entries}/2717 entrées récupérées")
+            else:
+                logger.info(f"ℹ️ INFO: {total_entries} entrées récupérées (plus que les 2717 attendues)")
+            
+            # Validation des clés
+            if all_data:
+                first_key = list(all_data.keys())[0]
+                last_key = list(all_data.keys())[-1]
+                logger.info(f"Range des IDs: {first_key} → {last_key}")
             
             # Sauvegarde du dictionnaire complet
             filename = f"dictionnaire_COMPLET_{self.timestamp}.json"
@@ -320,11 +289,12 @@ class SmartJSONDownloader:
             with open(filepath, 'w', encoding='utf-8') as f:
                 json.dump(all_data, f, indent=2, ensure_ascii=False)
             
+            file_size = os.path.getsize(filepath) // 1024
+            
             logger.info(f"=== DICTIONNAIRE COMPLET SAUVEGARDÉ ===")
             logger.info(f"Fichier: {filename}")
             logger.info(f"Total entrées: {len(all_data)}")
-            logger.info(f"Pages récupérées: {page_count}")
-            logger.info(f"Taille fichier: {os.path.getsize(filepath) // 1024} KB")
+            logger.info(f"Taille fichier: {file_size} KB")
             
             return all_data
             
