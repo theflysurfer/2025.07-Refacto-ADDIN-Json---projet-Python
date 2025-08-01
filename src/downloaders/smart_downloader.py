@@ -7,7 +7,7 @@ from typing import Dict, Any
 from ..api.client import ElyseAPIClient
 from ..utils.filename_utils import FileNameGenerator
 from ..utils.url_patterns import URLPatternAnalyzer
-from ..core.config import APIConfig, ProjectConfig
+from ..core.config import APIConfig, ProjectConfig, MatrixConfig
 from ..core.logging_setup import get_module_logger
 
 class SmartDownloader:
@@ -17,18 +17,20 @@ class SmartDownloader:
     Version refactorisée avec séparation des responsabilités et architecture modulaire
     """
     
-    def __init__(self, api_config: APIConfig, project_config: ProjectConfig):
+    def __init__(self, api_config: APIConfig, project_config: ProjectConfig, matrix_config: MatrixConfig):
         """
         Initialise le téléchargeur intelligent
         
         Args:
             api_config: Configuration API
             project_config: Configuration du projet
+            matrix_config: Configuration matrice
         """
         self.api_client = ElyseAPIClient(api_config, project_config.logs_dir)
         self.filename_gen = FileNameGenerator(project_config)
         self.url_analyzer = URLPatternAnalyzer()
         self.project_config = project_config
+        self.matrix_config = matrix_config
         
         # Logger spécifique au downloader
         self.logger = get_module_logger(__name__, project_config.logs_dir)
@@ -42,20 +44,16 @@ class SmartDownloader:
         self.logger.info("SmartDownloader initialisé")
         self.logger.info(f"Session timestamp: {self.timestamp}")
     
-    def download_complete_dictionary(self, matrix_id: int, expected_count: int = 2717) -> Dict[str, Any]:
+    def download_complete_dictionary(self) -> Dict[str, Any]:
         """
         Télécharge le dictionnaire complet avec validation du nombre d'entrées
+        Utilise la configuration matrix_config pour les paramètres
         
-        Args:
-            matrix_id: ID de la matrice de correspondance
-            expected_count: Nombre d'entrées attendu (2717 par défaut)
-            
         Returns:
             Dictionnaire complet avec toutes les entrées
-            
-        Raises:
-            ValueError: Si le nombre d'entrées ne correspond pas à l'attendu
         """
+        matrix_id = self.matrix_config.matrix_id
+        expected_count = self.matrix_config.expected_entries
         self.logger.info(f"=== TÉLÉCHARGEMENT DICTIONNAIRE COMPLET ===")
         self.logger.info(f"ID matrice: {matrix_id}, Entrées attendues: {expected_count}")
         

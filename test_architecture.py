@@ -1,6 +1,6 @@
 """
-Script de test pour valider l'architecture refactorisée
-Version 2.0 - Tests unitaires et d'intégration
+Script de test pour valider l'architecture refactorisée V2.1
+Version épurée - Tests sans pandas/transformateurs
 """
 
 import sys
@@ -8,25 +8,30 @@ import os
 from datetime import datetime
 
 # Import des modules refactorisés
-from src.core.config import get_default_config
+from src.core.config import get_config_from_env, validate_env_file
 from src.api.client import ElyseAPIClient
 from src.downloaders.smart_downloader import SmartDownloader
-from src.transformers.data_transformer import DataTransformer
 from src.utils.filename_utils import FileNameGenerator
 from src.utils.url_patterns import URLPatternAnalyzer
 
 def test_configuration():
-    """Test de la configuration centralisée"""
-    print("🧪 Test de la configuration...")
+    """Test de la configuration centralisée avec .env"""
+    print("🧪 Test de la configuration avec .env...")
     
     try:
-        api_config, project_config = get_default_config()
+        # Test validation .env
+        env_valid = validate_env_file()
+        assert env_valid, "Fichier .env invalide"
+        
+        # Test chargement configuration
+        api_config, project_config, matrix_config = get_config_from_env()
         
         assert api_config.api_key is not None, "API key manquante"
         assert api_config.base_url is not None, "URL de base manquante"
         assert project_config.json_dir is not None, "Répertoire JSON manquant"
+        assert matrix_config.expected_entries == 2717, "Nombre entrées incorrect"
         
-        print("   ✅ Configuration OK")
+        print("   ✅ Configuration .env OK")
         return True
     except Exception as e:
         print(f"   ❌ Erreur configuration: {e}")
@@ -37,7 +42,7 @@ def test_filename_generator():
     print("🧪 Test du générateur de noms de fichiers...")
     
     try:
-        _, project_config = get_default_config()
+        _, project_config, _ = get_config_from_env()
         generator = FileNameGenerator(project_config)
         
         # Test de sanitisation
@@ -90,43 +95,12 @@ def test_url_pattern_analyzer():
         print(f"   ❌ Erreur analyseur: {e}")
         return False
 
-def test_data_transformer():
-    """Test du transformateur de données"""
-    print("🧪 Test du transformateur de données...")
-    
-    try:
-        _, project_config = get_default_config()
-        transformer = DataTransformer(project_config.logs_dir)
-        
-        # Données de test
-        test_data = [
-            {"id": 1, "name": "Test 1", "value": 100},
-            {"id": 2, "name": "Test 2", "value": 200}
-        ]
-        
-        # Test de transformation
-        df = transformer.transform_to_dataframe(test_data, "test")
-        
-        assert not df.empty, "DataFrame vide"
-        assert df.shape[0] == 2, "Nombre de lignes incorrect"
-        assert "id" in df.columns, "Colonne ID manquante"
-        
-        # Test de résumé
-        summary = transformer.get_dataframe_summary(df)
-        assert summary["status"] == "success", "Résumé échoué"
-        
-        print("   ✅ Transformateur de données OK")
-        return True
-    except Exception as e:
-        print(f"   ❌ Erreur transformateur: {e}")
-        return False
-
 def test_integration_api_connection():
     """Test d'intégration : connexion API"""
     print("🧪 Test d'intégration : connexion API...")
     
     try:
-        api_config, project_config = get_default_config()
+        api_config, project_config, _ = get_config_from_env()
         client = ElyseAPIClient(api_config, project_config.logs_dir)
         
         # Test de connexion simple (avec un petit endpoint)
@@ -143,20 +117,41 @@ def test_integration_api_connection():
         print(f"   ⚠️ Avertissement connexion API: {e}")
         return True  # Pas critique pour les tests locaux
 
+def test_smart_downloader_initialization():
+    """Test d'initialisation du SmartDownloader"""
+    print("🧪 Test d'initialisation SmartDownloader...")
+    
+    try:
+        api_config, project_config, matrix_config = get_config_from_env()
+        
+        # Test d'initialisation
+        downloader = SmartDownloader(api_config, project_config, matrix_config)
+        
+        assert downloader.api_client is not None, "Client API manquant"
+        assert downloader.filename_gen is not None, "Générateur de noms manquant"
+        assert downloader.url_analyzer is not None, "Analyseur URL manquant"
+        assert downloader.matrix_config.expected_entries == 2717, "Configuration matrice incorrecte"
+        
+        print("   ✅ SmartDownloader OK")
+        return True
+    except Exception as e:
+        print(f"   ❌ Erreur SmartDownloader: {e}")
+        return False
+
 def main():
-    """Lance tous les tests de validation"""
+    """Lance tous les tests de validation de l'architecture V2.1"""
     
     print("=" * 60)
-    print("🧪 TESTS DE VALIDATION - Architecture V2.0")
+    print("🧪 TESTS DE VALIDATION - Architecture V2.1 Épurée")
     print("=" * 60)
-    print("Validation de l'architecture modulaire refactorisée")
+    print("Validation de l'architecture épurée (JSON pur, configuration .env)")
     print()
     
     tests = [
-        ("Configuration", test_configuration),
+        ("Configuration .env", test_configuration),
         ("Générateur de noms", test_filename_generator),
         ("Analyseur de patterns", test_url_pattern_analyzer),
-        ("Transformateur de données", test_data_transformer),
+        ("SmartDownloader", test_smart_downloader_initialization),
         ("Intégration API", test_integration_api_connection)
     ]
     
@@ -188,13 +183,16 @@ def main():
     
     if passed == total:
         print("🎉 TOUS LES TESTS SONT PASSÉS !")
-        print("L'architecture refactorisée est prête à être utilisée.")
+        print("L'architecture V2.1 épurée est prête à être utilisée.")
+        print("✨ Focus: Téléchargement JSON pur avec configuration .env")
     else:
         print("⚠️ Certains tests ont échoué.")
         print("Vérifiez les erreurs ci-dessus avant d'utiliser le système.")
+        if passed == 0:
+            print("💡 Vérifiez que le fichier .env existe et contient les bonnes valeurs")
     
     print("\n" + "=" * 60)
-    print("🧪 TESTS TERMINÉS")
+    print("🧪 TESTS V2.1 TERMINÉS")
     print("=" * 60)
     
     return passed == total
