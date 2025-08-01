@@ -97,8 +97,8 @@ def validate_env_file() -> bool:
             missing_vars.append(var)
     
     if missing_vars:
-        print(f"❌ Variables d'environnement manquantes: {', '.join(missing_vars)}")
-        print("📝 Vérifiez votre fichier .env ou copiez .env.example vers .env")
+        print(f"Variables d'environnement manquantes: {', '.join(missing_vars)}")
+        print("Verifiez votre fichier .env ou copiez .env.example vers .env")
         return False
     
     return True

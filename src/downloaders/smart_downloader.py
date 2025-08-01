@@ -76,7 +76,7 @@ class SmartDownloader:
         # Information sur le nombre d'entrées récupérées (dynamique)
         actual_count = len(data)
         self.logger.info(f"Entrées récupérées: {actual_count}")
-        self.logger.info("✅ SUCCÈS: Dictionnaire complet récupéré (nombre dynamique)")
+        self.logger.info("SUCCES: Dictionnaire complet recupere (nombre dynamique)")
         
         # Validation de la structure
         if data and isinstance(data, dict):

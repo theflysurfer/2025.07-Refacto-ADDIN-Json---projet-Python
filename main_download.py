@@ -21,7 +21,7 @@ def main():
     """
     
     print("=" * 60)
-    print("🚀 ELYSE ENERGY - Téléchargeur JSON Intelligent V2.1")
+    print("ELYSE ENERGY - Telechargeur JSON Intelligent V2.1")
     print("=" * 60)
     print("Architecture épurée - Configuration .env")
     print("Focus: Téléchargement JSON pur (sans pandas/Excel)")
@@ -29,15 +29,15 @@ def main():
     
     try:
         # 1. Validation de la configuration .env
-        print("📋 Validation de la configuration .env...")
+        print("Validation de la configuration .env...")
         if not validate_env_file():
-            print("❌ Configuration invalide. Arrêt du programme.")
+            print("Configuration invalide. Arret du programme.")
             return False
         
-        print("✅ Configuration .env validée")
+        print("[OK] Configuration .env validée")
         
         # 2. Chargement de la configuration
-        print("🔧 Chargement de la configuration...")
+        print("Chargement de la configuration...")
         api_config, project_config, matrix_config = get_config_from_env()
         
         print(f"   • API Base URL: {api_config.base_url}")
@@ -45,13 +45,13 @@ def main():
         print(f"   • ID Matrice: {matrix_config.matrix_id}")
         
         # 3. Initialisation des modules
-        print("\n🔧 Initialisation des modules...")
+        print("\nInitialisation des modules...")
         downloader = SmartDownloader(api_config, project_config, matrix_config)
         analyzer = URLPatternAnalyzer()
         
         # 4. Téléchargement du dictionnaire complet
         print("\n" + "=" * 60)
-        print("📚 PHASE 1: Téléchargement du dictionnaire complet")
+        print("PHASE 1: Telechargement du dictionnaire complet")
         print("=" * 60)
         
         print(f"Récupération de la matrice de correspondance (ID: {matrix_config.matrix_id})...")
@@ -60,7 +60,7 @@ def main():
         dictionary = downloader.download_complete_dictionary()
         
         entries_count = len(dictionary)
-        print(f"✅ SUCCÈS: Dictionnaire complet récupéré ({entries_count} entrées)")
+        print(f"[OK] SUCCÈS: Dictionnaire complet récupéré ({entries_count} entrées)")
         print(f"ℹ️ Le nombre d'entrées est dynamique et peut varier dans le temps")
         
         # 5. Analyse des patterns d'URLs
@@ -71,14 +71,14 @@ def main():
         print("Analyse de la correspondance excel-app-prod ↔ ra.elyse.energy...")
         url_analysis = analyzer.analyze_patterns(dictionary)
         
-        print(f"📊 Résultats de l'analyse:")
+        print(f"Resultats de l'analyse:")
         print(f"   • URLs ra.elyse.energy: {url_analysis['summary']['ra_urls_count']}")
         print(f"   • Types de ressources: {len(url_analysis['summary']['resource_types_found'])}")
         print(f"   • Sheet names uniques: {url_analysis['summary']['total_unique_sheets']}")
         
         # 6. Téléchargement des ressources avec nommage intelligent
         print("\n" + "=" * 60)
-        print("📥 PHASE 3: Téléchargement des ressources")
+        print("PHASE 3: Telechargement des ressources")
         print("=" * 60)
         
         # Définition des ressources à télécharger
@@ -111,7 +111,7 @@ def main():
                     'success': True
                 })
                 
-                print(f"   ✅ Téléchargé avec succès")
+                print(f"   [OK] Téléchargé avec succès")
                 
             except Exception as e:
                 print(f"   ❌ Erreur: {e}")
@@ -125,18 +125,18 @@ def main():
         
         # 7. Résumé final
         print("\n" + "=" * 60)
-        print("🎯 RÉSUMÉ DU TÉLÉCHARGEMENT")
+        print("RESUME DU TELECHARGEMENT")
         print("=" * 60)
         
-        print(f"📚 Dictionnaire: {len(dictionary)} entrées")
+        print(f"Dictionnaire: {len(dictionary)} entrees")
         
         successful_downloads = [r for r in downloaded_resources if r['success']]
         failed_downloads = [r for r in downloaded_resources if not r['success']]
         
-        print(f"📥 Ressources téléchargées: {len(successful_downloads)}/{len(resources_to_download)}")
+        print(f"Ressources telechargees: {len(successful_downloads)}/{len(resources_to_download)}")
         
         if successful_downloads:
-            print("\n✅ Téléchargements réussis:")
+            print("\n[OK] Téléchargements réussis:")
             for resource in successful_downloads:
                 print(f"   • {resource['description']} ({resource['size']} éléments)")
         
@@ -157,9 +157,9 @@ def main():
         return True
         
     except Exception as e:
-        print(f"\n💥 ERREUR CRITIQUE: {e}")
+        print(f"\nERREUR CRITIQUE: {e}")
         if "ELYSE_API_KEY" in str(e) or ".env" in str(e):
-            print("📝 Vérifiez votre fichier .env (copiez .env.example si nécessaire)")
+            print("Verifiez votre fichier .env (copiez .env.example si necessaire)")
         print("Vérifiez les logs pour plus de détails")
         return False
 

@@ -16,7 +16,7 @@ from src.utils.url_patterns import URLPatternAnalyzer
 
 def test_configuration():
     """Test de la configuration centralisée avec .env"""
-    print("🧪 Test de la configuration avec .env...")
+    print("Test de la configuration avec .env...")
     
     try:
         # Test validation .env
@@ -31,15 +31,15 @@ def test_configuration():
         assert project_config.json_dir is not None, "Répertoire JSON manquant"
         assert matrix_config.matrix_id == 6, "ID matrice incorrect"
         
-        print("   ✅ Configuration .env OK")
+        print("   [OK] Configuration .env OK")
         return True
     except Exception as e:
-        print(f"   ❌ Erreur configuration: {e}")
+        print(f"   [ERREUR] Erreur configuration: {e}")
         return False
 
 def test_filename_generator():
     """Test du générateur de noms de fichiers"""
-    print("🧪 Test du générateur de noms de fichiers...")
+    print("Test du générateur de noms de fichiers...")
     
     try:
         _, project_config, _ = get_config_from_env()
@@ -54,15 +54,15 @@ def test_filename_generator():
         timestamped = generator.generate_timestamped_name("test")
         assert "_" in timestamped, "Timestamp manquant"
         
-        print("   ✅ Générateur de noms OK")
+        print("   [OK] Générateur de noms OK")
         return True
     except Exception as e:
-        print(f"   ❌ Erreur générateur: {e}")
+        print(f"   [ERREUR] Erreur générateur: {e}")
         return False
 
 def test_url_pattern_analyzer():
     """Test de l'analyseur de patterns d'URLs"""
-    print("🧪 Test de l'analyseur de patterns...")
+    print("Test de l'analyseur de patterns...")
     
     try:
         analyzer = URLPatternAnalyzer()
@@ -89,37 +89,41 @@ def test_url_pattern_analyzer():
         inferred = analyzer.infer_name_from_url("fiches-techniques/16", analysis)
         assert inferred is not None, "Inférence échouée"
         
-        print("   ✅ Analyseur de patterns OK")
+        print("   [OK] Analyseur de patterns OK")
         return True
     except Exception as e:
-        print(f"   ❌ Erreur analyseur: {e}")
+        print(f"   [ERREUR] Erreur analyseur: {e}")
         return False
 
 def test_integration_api_connection():
     """Test d'intégration : connexion API"""
-    print("🧪 Test d'intégration : connexion API...")
+    print("Test d'intégration : connexion API...")
     
     try:
         api_config, project_config, _ = get_config_from_env()
-        client = ElyseAPIClient(api_config, project_config.logs_dir)
         
-        # Test de connexion simple (avec un petit endpoint)
-        # Note: Ce test peut échouer si l'API est inaccessible
-        print("   → Tentative de connexion à l'API...")
+        # Désactiver temporairement les logs console pour éviter les erreurs d'encodage
+        import logging
+        logging.disable(logging.CRITICAL)
+        
+        client = ElyseAPIClient(api_config, project_config.logs_dir)
         
         # Test basique sans appel réel pour éviter les erreurs réseau dans les tests
         assert client.config.api_key is not None, "Client mal configuré"
         assert client.session is not None, "Session HTTP manquante"
         
-        print("   ✅ Client API OK (configuration)")
+        # Réactiver les logs
+        logging.disable(logging.NOTSET)
+        
+        print("   [OK] Client API OK (configuration)")
         return True
     except Exception as e:
-        print(f"   ⚠️ Avertissement connexion API: {e}")
+        print(f"   ATTENTION Avertissement connexion API: {e}")
         return True  # Pas critique pour les tests locaux
 
 def test_smart_downloader_initialization():
     """Test d'initialisation du SmartDownloader"""
-    print("🧪 Test d'initialisation SmartDownloader...")
+    print("Test d'initialisation SmartDownloader...")
     
     try:
         api_config, project_config, matrix_config = get_config_from_env()
@@ -132,17 +136,17 @@ def test_smart_downloader_initialization():
         assert downloader.url_analyzer is not None, "Analyseur URL manquant"
         assert downloader.matrix_config.matrix_id == 6, "Configuration matrice incorrecte"
         
-        print("   ✅ SmartDownloader OK")
+        print("   [OK] SmartDownloader OK")
         return True
     except Exception as e:
-        print(f"   ❌ Erreur SmartDownloader: {e}")
+        print(f"   [ERREUR] Erreur SmartDownloader: {e}")
         return False
 
 def main():
     """Lance tous les tests de validation de l'architecture V2.1"""
     
     print("=" * 60)
-    print("🧪 TESTS DE VALIDATION - Architecture V2.1 Épurée")
+    print("TESTS DE VALIDATION - Architecture V2.1 Epuree")
     print("=" * 60)
     print("Validation de l'architecture épurée (JSON pur, configuration .env)")
     print()
@@ -162,37 +166,37 @@ def main():
             success = test_func()
             results.append((test_name, success))
         except Exception as e:
-            print(f"💥 ERREUR CRITIQUE dans {test_name}: {e}")
+            print(f"ERREUR CRITIQUE dans {test_name}: {e}")
             results.append((test_name, False))
         
         print()  # Ligne vide entre les tests
     
     # Résumé des tests
     print("=" * 60)
-    print("📊 RÉSUMÉ DES TESTS")
+    print("RESUME DES TESTS")
     print("=" * 60)
     
     passed = sum(1 for _, success in results if success)
     total = len(results)
     
     for test_name, success in results:
-        status = "✅ PASS" if success else "❌ FAIL"
+        status = "[OK] PASS" if success else "[ERREUR] FAIL"
         print(f"   {status} - {test_name}")
     
-    print(f"\n🎯 Résultat global: {passed}/{total} tests réussis")
+    print(f"\nResultat global: {passed}/{total} tests reussis")
     
     if passed == total:
-        print("🎉 TOUS LES TESTS SONT PASSÉS !")
+        print("TOUS LES TESTS SONT PASSES !")
         print("L'architecture V2.1 épurée est prête à être utilisée.")
-        print("✨ Focus: Téléchargement JSON pur avec configuration .env")
+        print("Focus: Telechargement JSON pur avec configuration .env")
     else:
-        print("⚠️ Certains tests ont échoué.")
+        print("ATTENTION Certains tests ont echoue.")
         print("Vérifiez les erreurs ci-dessus avant d'utiliser le système.")
         if passed == 0:
             print("💡 Vérifiez que le fichier .env existe et contient les bonnes valeurs")
     
     print("\n" + "=" * 60)
-    print("🧪 TESTS V2.1 TERMINÉS")
+    print("TESTS V2.1 TERMINES")
     print("=" * 60)
     
     return passed == total
