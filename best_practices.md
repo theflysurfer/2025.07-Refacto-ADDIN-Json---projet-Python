@@ -27,6 +27,9 @@
 - **Format sortie** : pandas DataFrame pour manipulation
 - **Configuration** : API keys et URLs externalisées
 - **Retry logic** : gestion des timeouts et erreurs réseau
+- **Structure JSON** : Inspecter d'abord les clés ['data', 'items', 'results', 'matrix', 'content', 'rows']
+- **Normalisation colonnes** : .str.strip().str.lower().str.replace(' ', '_')
+- **Logs détaillés** : Tracer chaque étape de transformation pour debug
 
 ## Tests et Qualité
 - **Tests unitaires** : couverture des cas nominaux et d'erreur

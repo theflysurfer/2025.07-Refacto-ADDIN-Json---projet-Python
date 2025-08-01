@@ -48,5 +48,19 @@ fiches_data = transformer.fetch_fiches_techniques(16)
 └── README.md                 # Cette documentation
 ```
 
-## Support
-Pour toute question technique, consulter le fichier `action_plan.md` et les bonnes pratiques dans `best_practices.md`.
+## État du Projet
+
+### ✅ Terminé
+- Structure projet complète
+- Script `api_data_transformer.py` fonctionnel avec toutes les méthodes
+- Tests unitaires de base
+- Configuration Git et dépendances
+
+### 🔧 À Faire
+- Résoudre problème permissions environnement virtuel
+- Tester connexion APIs réelles
+- Adapter transformations selon structure JSON réelle
+- Valider exports avec données réelles
+
+### 🚨 Important
+**Consulter OBLIGATOIREMENT `action_plan.md`** pour contexte complet et étapes suivantes.
